@@ -29,7 +29,16 @@ uv run workspace-change-radar
 
 - Example workspace config: [config/workspaces.example.toml](config/workspaces.example.toml)
 - Example MCP host config: [config/mcp_host_config.example.json](config/mcp_host_config.example.json)
-- Sample fixture repo: [examples/sample_repo](examples/sample_repo)
+- Real Python example: [examples/stock-sentinel](examples/stock-sentinel)
+- Small deterministic test fixture: [tests/fixtures/billing_fixture](tests/fixtures/billing_fixture)
+
+## Analyze Stock Sentinel
+
+The example workspace contains the Python backend subtree from [Stock Sentinel](https://github.com/aeemars/Stock-Sentinel), pinned at commit `aa3698ec401cbb1b840b23979eca025aa7ae04e8`. It includes the upstream MIT license and attribution in [UPSTREAM.md](examples/stock-sentinel/UPSTREAM.md).
+
+W-C-R reads and statically analyzes this snapshot. It does not run the web app, install Stock Sentinel dependencies, connect to Yahoo Finance or OpenRouter, or access a database. To use the snapshot, copy `config/workspaces.example.toml` to `workspaces.local.toml` at the W-C-R repository root, keep the `stock-sentinel` workspace entry, and replace its placeholder path with the absolute path to `examples/stock-sentinel`. Point `WCR_CONFIG` at that local config file before starting the STDIO server.
+
+The small billing fixture remains under `tests/fixtures/` for stable unit-level analysis checks; it is no longer presented as the example project.
 
 ## Tools
 

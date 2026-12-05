@@ -38,9 +38,9 @@ class TaxEngine:
     )
 
 
-def test_sample_repo_impact_and_tests() -> None:
-    sample_repo = Path(__file__).resolve().parent.parent / "examples" / "sample_repo"
-    ws = WorkspaceConfig(id="sample", name="Sample", root_path=sample_repo.resolve())
+def test_billing_fixture_impact_and_tests() -> None:
+    billing_fixture = Path(__file__).resolve().parent / "fixtures" / "billing_fixture"
+    ws = WorkspaceConfig(id="sample", name="Sample", root_path=billing_fixture.resolve())
     limits = ScanLimits()
 
     overview = get_workspace_overview(ws, limits)

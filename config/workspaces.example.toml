@@ -17,9 +17,9 @@ cache_max_entries = 4
 cache_ttl_seconds = 30.0
 
 [[workspaces]]
-id = "sample-python-repo"
-name = "Sample Python Repository"
-path = "/ABSOLUTE/PATH/TO/your-python-repo"
+id = "stock-sentinel"
+name = "Stock Sentinel Python backend"
+path = "/ABSOLUTE/PATH/TO/W-C-R/examples/stock-sentinel"
 
 [[workspaces]]
 id = "another-service"
