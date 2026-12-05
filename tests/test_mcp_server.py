@@ -1,22 +1,12 @@
 from __future__ import annotations
 
-import warnings
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
 
 import anyio
 from mcp.client.session import ClientSession
 from mcp.shared.memory import create_client_server_memory_streams
-from mcp.types import (
-    CreateMessageResult,
-    ErrorData,
-    ListRootsResult,
-    Root,
-    TextContent,
-)
-from pydantic import FileUrl
 
 from workspace_change_radar.config import ScanLimits, ServerConfig, WorkspaceConfig
 from workspace_change_radar.server import create_server
@@ -25,9 +15,6 @@ from workspace_change_radar.server import create_server
 @asynccontextmanager
 async def _connected_client(
     config: ServerConfig,
-    *,
-    list_roots_callback: Any = None,
-    sampling_callback: Any = None,
 ) -> AsyncIterator[ClientSession]:
     server = create_server(config)
     lowlevel = server._lowlevel_server  # noqa: SLF001
@@ -43,12 +30,7 @@ async def _connected_client(
                 server_write,
                 lowlevel.create_initialization_options(),
             )
-            async with ClientSession(
-                client_read,
-                client_write,
-                list_roots_callback=list_roots_callback,
-                sampling_callback=sampling_callback,
-            ) as session:
+            async with ClientSession(client_read, client_write) as session:
                 await session.initialize()
                 try:
                     yield session
@@ -150,125 +132,3 @@ def test_core_mcp_tools_end_to_end(tmp_path: Path) -> None:
             assert bad_sym.is_error
 
     anyio.run(run)
-
-
-def test_deprecated_roots_and_sampling_states(tmp_path: Path) -> None:
-    cfg = _make_sample_config(tmp_path, enable_learning=True)
-    configured_root = cfg.workspaces["sample"].root_path
-    unconfigured_root = tmp_path / "unconfigured"
-    unconfigured_root.mkdir()
-
-    async def run_unsupported() -> None:
-        async with _connected_client(cfg) as client:
-            r = await client.call_tool("deprecated_discover_roots", {})
-            assert not r.is_error
-            assert r.structured_content is not None
-            assert r.structured_content["status"] == "unsupported"
-
-            s = await client.call_tool(
-                "deprecated_summarize_impact_with_sampling",
-                {"workspace_id": "sample", "changed_paths": ["pkg/core.py"]},
-            )
-            assert not s.is_error
-            assert s.structured_content is not None
-            assert s.structured_content["sampling_status"] == "unsupported"
-            assert len(s.structured_content["deterministic_analysis"]["file_reports"]) == 1
-
-    async def roots_cb(_ctx: Any) -> ListRootsResult:
-        return ListRootsResult(
-            roots=[
-                Root(uri=FileUrl(configured_root.as_uri()), name="Configured"),
-                Root(uri=FileUrl(unconfigured_root.as_uri()), name="Outside"),
-            ]
-        )
-
-    async def sampling_declined(_ctx: Any, _params: Any) -> ErrorData:
-        return ErrorData(code=-1, message="User declined sampling request.")
-
-    async def sampling_cancelled(_ctx: Any, _params: Any) -> ErrorData:
-        return ErrorData(code=-32000, message="Request cancelled by user.")
-
-    async def sampling_malformed(_ctx: Any, _params: Any) -> CreateMessageResult:
-        return CreateMessageResult(
-            role="assistant",
-            content=TextContent(type="text", text="   "),
-            model="fake-model",
-        )
-
-    captured_prompts: list[str] = []
-
-    async def sampling_success(_ctx: Any, params: Any) -> CreateMessageResult:
-        for msg in params.messages:
-            if isinstance(msg.content, TextContent):
-                captured_prompts.append(msg.content.text)
-        return CreateMessageResult(
-            role="assistant",
-            content=TextContent(
-                type="text",
-                text="Changing pkg/core.py affects pkg/app.py and tests/test_core.py.",
-            ),
-            model="fake-model",
-        )
-
-    async def run_with_callbacks() -> None:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-
-            # Roots intersection + declined sampling
-            async with _connected_client(
-                cfg, list_roots_callback=roots_cb, sampling_callback=sampling_declined
-            ) as client:
-                r = await client.call_tool("deprecated_discover_roots", {})
-                assert r.structured_content is not None
-                assert r.structured_content["status"] == "ok"
-                assert r.structured_content["matched_workspace_ids"] == ["sample"]
-                statuses = [e["status"] for e in r.structured_content["entries"]]
-                assert statuses == ["matched_configured_workspace", "rejected_unconfigured"]
-
-                s = await client.call_tool(
-                    "deprecated_summarize_impact_with_sampling",
-                    {"workspace_id": "sample", "changed_paths": ["pkg/core.py"]},
-                )
-                assert s.structured_content is not None
-                assert s.structured_content["sampling_status"] == "declined"
-                assert len(s.structured_content["deterministic_analysis"]["file_reports"]) == 1
-
-            # Cancelled sampling
-            async with _connected_client(cfg, sampling_callback=sampling_cancelled) as client:
-                s = await client.call_tool(
-                    "deprecated_summarize_impact_with_sampling",
-                    {"workspace_id": "sample", "changed_paths": ["pkg/core.py"]},
-                )
-                assert s.structured_content is not None
-                assert s.structured_content["sampling_status"] == "cancelled"
-                assert len(s.structured_content["deterministic_analysis"]["file_reports"]) == 1
-
-            # Malformed sampling
-            async with _connected_client(cfg, sampling_callback=sampling_malformed) as client:
-                s = await client.call_tool(
-                    "deprecated_summarize_impact_with_sampling",
-                    {"workspace_id": "sample", "changed_paths": ["pkg/core.py"]},
-                )
-                assert s.structured_content is not None
-                assert s.structured_content["sampling_status"] == "malformed"
-                assert len(s.structured_content["deterministic_analysis"]["file_reports"]) == 1
-
-            # Successful sampling with opt-in excerpts (verifies redaction note)
-            async with _connected_client(cfg, sampling_callback=sampling_success) as client:
-                s = await client.call_tool(
-                    "deprecated_summarize_impact_with_sampling",
-                    {
-                        "workspace_id": "sample",
-                        "changed_paths": ["pkg/core.py"],
-                        "include_excerpts": True,
-                    },
-                )
-                assert s.structured_content is not None
-                assert s.structured_content["sampling_status"] == "ok"
-                assert "pkg/app.py" in (s.structured_content["model_summary"] or "")
-                assert s.structured_content["redaction_note"] is not None
-                assert captured_prompts
-                assert "secret123456" not in captured_prompts[0]
-
-    anyio.run(run_unsupported)
-    anyio.run(run_with_callbacks)

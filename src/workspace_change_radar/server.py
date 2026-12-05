@@ -12,7 +12,6 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from .config import ConfigurationError, ServerConfig, UnknownWorkspaceError, load_config
-from .deprecated_learning import register_deprecated_learning_tools
 from .impact import (
     analyze_workspace_changes,
     find_related_tests_in_workspace,
@@ -171,10 +170,6 @@ def create_server(config: ServerConfig) -> MCPServer:
             return find_related_tests_in_workspace(workspace, cleaned, config.limits, cache=cache)
         except PathValidationError as exc:
             raise ToolError(str(exc)) from exc
-
-    if config.enable_deprecated_learning_tools:
-        logger.info("Registering opt-in deprecated roots/sampling learning tools.")
-        register_deprecated_learning_tools(mcp, config, cache)
 
     return mcp
 
