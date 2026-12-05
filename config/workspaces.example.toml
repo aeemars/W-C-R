@@ -1,0 +1,27 @@
+# Example configuration for Workspace Change Radar.
+# Copy this file to a secure location and replace the placeholder paths below.
+
+[server]
+# Keep false in production. Set to true only to experiment with the
+# deprecated MCP roots and sampling learning tools (SEP-2577).
+enable_deprecated_learning_tools = false
+
+[limits]
+max_files = 2000
+max_file_bytes = 524288
+max_results = 100
+max_excerpt_chars = 200
+max_scan_seconds = 10.0
+max_depth = 20
+cache_max_entries = 4
+cache_ttl_seconds = 30.0
+
+[[workspaces]]
+id = "sample-python-repo"
+name = "Sample Python Repository"
+path = "/ABSOLUTE/PATH/TO/your-python-repo"
+
+[[workspaces]]
+id = "another-service"
+name = "Another Python Service"
+path = "/ABSOLUTE/PATH/TO/another-service"

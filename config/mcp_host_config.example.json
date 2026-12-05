@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "workspace-change-radar": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/workspace-change-radar",
+        "run",
+        "workspace-change-radar"
+      ],
+      "env": {
+        "WCR_CONFIG": "/ABSOLUTE/PATH/TO/workspaces.toml"
+      }
+    }
+  }
+}
