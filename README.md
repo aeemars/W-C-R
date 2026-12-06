@@ -57,9 +57,3 @@ The small billing fixture remains under `tests/fixtures/` for stable unit-level 
 - **Bounded & resilient**: Enforces `max_files`, `max_file_bytes`, `max_results`, `max_excerpt_chars`, `max_scan_seconds`, and `max_depth`, returning partial results and warnings on unreadable or malformed files.
 - **Scope**: Python `.py` files only; caller supplies `changed_paths` (no `git` subprocesses); HTTP transport is a future extension.
 
-## Deprecated Roots & Sampling Exercise (Opt-In)
-
-MCP `roots` and `sampling` are **deprecated** (2026-07-28 / SEP-2577). The core server does not use them. Set `enable_deprecated_learning_tools = true` (or `WCR_ENABLE_DEPRECATED_LEARNING=1`) to enable two learning tools:
-
-- `deprecated_discover_roots`: Intersects client `file://` roots with the configured workspace allowlist (never expands permissions).
-- `deprecated_summarize_impact_with_sampling`: Runs deterministic `analyze_changes` first, then requests a bounded client-model summary without breaking deterministic results on failure. Excerpts are off by default; if enabled, best-effort regex secret redaction is applied (not guaranteed).
